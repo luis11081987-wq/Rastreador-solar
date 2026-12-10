@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usina Solar - Painel</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#121212;color:#fff;margin:0;padding:10px;text-align:center}
+h2{margin:8px 0 4px}
+.card,.meteo{background:#1e293b;border-radius:10px;padding:12px;margin:10px auto;max-width:720px;border:1px solid #334155}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.box{background:#0f172a;padding:8px;border-radius:8px;border:1px solid #1e293b}
+.val{font-size:18px;font-weight:bold;color:#38bdf8}.lbl{font-size:11px;color:#94a3b8;text-transform:uppercase}
+.info{font-size:12px;color:#cbd5e1;margin:4px 0}
+.alerta{background:#7f1d1d;color:#fca5a5;padding:10px;border-radius:8px;font-weight:bold;margin:8px auto;max-width:720px}
+.aviso{background:#78350f;color:#fde68a;padding:10px;border-radius:8px;font-weight:bold;margin:8px auto;max-width:720px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.chip{font-size:12px;padding:4px 10px;border-radius:12px;background:#334155}
+.chip.ok{background:#14532d;color:#bbf7d0}.chip.ruim{background:#7f1d1d;color:#fecaca}
+table{width:100%;max-width:720px;margin:10px auto;border-collapse:collapse;background:#1e1e1e;font-size:14px}
+th,td{padding:9px 5px;border-bottom:1px solid #333}th{background:#2c2c2c}
+.ok{color:#4caf50;font-weight:bold}.pane{background:#4a1515;color:#ff5252;font-weight:bold}.off{color:#777}
+.batb{color:#fbbf24;font-weight:bold}
+button{min-height:44px;padding:10px 14px;margin:4px;border:none;border-radius:8px;color:#fff;font-weight:bold;font-size:14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.bAll{background:#d32f2f}.bVento{background:#0284c7}.bRst{background:#e53935;min-height:36px;padding:6px 10px}
+.bCon{background:#16a34a;width:100%}.bSair{background:#475569;font-size:12px;min-height:32px;padding:4px 10px}
+label{display:block;text-align:left;font-size:13px;color:#cbd5e1;margin:8px 0 3px}
+input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff}
+.lembrar{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;color:#cbd5e1;text-align:left}
+#log{text-align:left;font-size:12px;color:#94a3b8;white-space:pre-wrap;max-height:180px;overflow:auto}
+#msg{color:#fbbf24;min-height:18px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal .card{max-width:380px;width:100%}
+.esc{display:none}
+.manut{background:#3b0764;border:1px solid #7e22ce;border-radius:10px;padding:10px;margin:10px auto;max-width:720px}
+.manut b{color:#e9d5ff}
+@media(max-width:600px){table{font-size:12px}th,td{padding:7px 3px}}
+</style>
+</head>
+<body>
+<h2 id="titulo" style="user-select:none;-webkit-user-select:none;cursor:default">USINA SOLAR - PAINEL REMOTO</h2>
+
+<div id="telaLogin" class="card" style="max-width:380px">
+  <div class="info">Entre com o usuário do painel criado no servidor MQTT.</div>
+  <form id="fLogin">
+    <label for="host">Servidor</label>
+    <input id="host" type="text" placeholder="xxxxxxxx.ala.us-east-1.emqxsl.com" autocomplete="off" required>
+    <label for="porta">Porta WebSocket segura (EMQX: 8084)</label>
+    <input id="porta" type="text" inputmode="numeric" value="8084" autocomplete="off" required>
+    <label for="usr">Usuário</label>
+    <input id="usr" type="text" autocomplete="username" required>
+    <label for="pwd">Senha</label>
+    <input id="pwd" type="password" autocomplete="current-password" required>
+    <div class="lembrar"><input id="lembrar" type="checkbox"><span>Lembrar servidor e usuário neste aparelho</span></div>
+    <button class="bCon" type="submit">CONECTAR</button>
+  </form>
+  <div id="msgLogin" class="info" style="color:#fbbf24;margin-top:8px"></div>
+</div>
+
+<div id="telaPainel" class="esc">
+  <div class="chips">
+    <span id="chipCon" class="chip">Painel: -</span>
+    <span id="chipCentral" class="chip">Central: -</span>
+    <span id="chipIdade" class="chip">Último dado: -</span>
+    <button class="bSair" id="bSair" type="button">Sair</button>
+  </div>
+  <div id="semCentral" class="aviso esc">&#9888; CENTRAL SEM COMUNICAÇÃO COM A INTERNET. Os dados abaixo são os últimos recebidos.</div>
+  <div id="vendaval" class="alerta esc"></div>
+  <div class="meteo">
+    <div class="grid" id="grade"></div>
+    <div class="info" id="inf1">-</div>
+    <div class="info" id="inf2"></div>
+  </div>
+  <div>
+    <button class="bVento" id="bVento" type="button">FORÇAR DEFESA 90°</button>
+  </div>
+  <div id="manut" class="manut esc">
+    <b>MODO MANUTENÇÃO (operador)</b><br>
+    <button class="bAll" id="bResetTodos" type="button">RESETAR PANES (TODOS)</button>
+    <button class="bSair" id="bSairManut" type="button">Sair da manutenção</button>
+    <div class="info">O botão RESET de cada mesa com pane aparece na tabela. Sai sozinho após 10 min sem uso.</div>
+  </div>
+  <div id="msg"></div>
+  <table>
+    <thead><tr><th>ID</th><th>Ângulo</th><th>Motor</th><th>Bateria</th><th>Status</th><th>Ação</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <div class="card"><b>Últimos eventos da central</b><div id="log"></div></div>
+</div>
+
+<div class="modal" id="modalOp">
+  <div class="card">
+    <b>Acesso de manutenção</b>
+    <form id="fOp">
+      <label for="opUsr">Usuário do operador</label>
+      <input id="opUsr" type="text" value="operador" autocomplete="off" required>
+      <label for="opPwd">Senha do operador</label>
+      <input id="opPwd" type="password" autocomplete="off" required>
+      <div id="opMsg" class="info" style="color:#fbbf24;min-height:16px"></div>
+      <button type="button" id="opNao" style="background:#475569">CANCELAR</button>
+      <button type="submit" style="background:#7e22ce">ENTRAR</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card">
+    <div id="mTxt" style="margin:8px 0 14px;font-size:16px"></div>
+    <button type="button" id="mNao" style="background:#475569">CANCELAR</button>
+    <button type="button" id="mSim" style="background:#d32f2f">CONFIRMAR</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+  const BAT_BAIXA = 25.0;            // LiFePO4 24 V: abaixo disso, destaca a bateria
+  const g = id => document.getElementById(id);
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = (v, d) => { const n = Number(v); return isFinite(n) ? n.toFixed(d) : '-'; };
+  let cli = null, st = null, tSt = 0, centralOn = null, logs = [], acao = null;
+  let conHost = '', conPorta = '', cliOp = null, manutOn = false, tManut = null, toques = [];
+
+  // ---- login (lembra servidor e usuário; a senha nunca é guardada)
+  try {
+    const s = JSON.parse(localStorage.getItem('usinaPainel') || '{}');
+    if (s.host) { g('host').value = s.host; g('usr').value = s.usr || ''; if (s.porta) g('porta').value = s.porta; g('lembrar').checked = true; }
+  } catch (e) {}
+
+  g('fLogin').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const host = g('host').value.trim().replace(/^wss?:\/\//, '').replace(/[:/].*$/, '');
+    const usr = g('usr').value.trim(), pwd = g('pwd').value;
+    const porta = (g('porta').value.match(/\d+/) || ['8084'])[0];
+    try {
+      if (g('lembrar').checked) localStorage.setItem('usinaPainel', JSON.stringify({host, usr, porta}));
+      else localStorage.removeItem('usinaPainel');
+    } catch (e) {}
+    conectar(host, porta, usr, pwd);
+  });
+
+  function conectar(host, porta, usr, pwd) {
+    conHost = host; conPorta = porta;
+    if (typeof mqtt === 'undefined') { g('msgLogin').textContent = 'Não foi possível carregar a biblioteca MQTT (sem internet?).'; return; }
+    g('msgLogin').textContent = 'Conectando...';
+    cli = mqtt.connect('wss://' + host + ':' + porta + '/mqtt', {
+      username: usr, password: pwd, clientId: 'painel-' + Math.random().toString(16).slice(2, 10),
+      reconnectPeriod: 5000, connectTimeout: 15000, clean: true
+    });
+    cli.on('connect', () => {
+      g('telaLogin').classList.add('esc'); g('telaPainel').classList.remove('esc');
+      cli.subscribe(['usina/status', 'usina/online', 'usina/log'], {qos: 1});
+      chip('chipCon', 'Painel: conectado', true);
+    });
+    cli.on('reconnect', () => chip('chipCon', 'Painel: reconectando...', false));
+    cli.on('offline', () => chip('chipCon', 'Painel: sem internet', false));
+    cli.on('error', e => {
+      const m = /auth|not authorized|bad user/i.test(e.message) ? 'Usuário ou senha incorretos.' : 'Erro: ' + e.message;
+      g('msgLogin').textContent = m;
+      if (/auth|not authorized|bad user/i.test(e.message)) { cli.end(true); cli = null; }
+    });
+    cli.on('message', (t, p) => {
+      const txt = typeof p === 'string' ? p : new TextDecoder().decode(p);
+      if (t === 'usina/status') {
+        try { st = JSON.parse(txt); tSt = Date.now(); desenhar(); } catch (e) {}
+      } else if (t === 'usina/online') {
+        centralOn = txt === '1'; desenharCentral();
+      } else if (t === 'usina/log') {
+        logs.unshift(new Date().toLocaleTimeString('pt-BR') + '  ' + txt); logs = logs.slice(0, 15);
+        g('log').textContent = logs.join('\n');
+        if (/^(OK|ERRO|RECUSADO)/.test(txt)) g('msg').textContent = txt;
+      }
+    });
+  }
+
+  g('bSair').addEventListener('click', () => {
+    sairManut();
+    if (cli) cli.end(true); cli = null; st = null; centralOn = null;
+    g('pwd').value = ''; g('msgLogin').textContent = '';
+    g('telaPainel').classList.add('esc'); g('telaLogin').classList.remove('esc');
+  });
+
+  function chip(id, txt, bom) { const c = g(id); c.textContent = txt; c.className = 'chip ' + (bom ? 'ok' : 'ruim'); }
+
+  function desenharCentral() {
+    if (centralOn === null) return;
+    chip('chipCentral', centralOn ? 'Central: online' : 'Central: OFFLINE', centralOn);
+    g('semCentral').classList.toggle('esc', centralOn);
+  }
+
+  setInterval(() => {
+    if (!tSt) return;
+    const s = Math.round((Date.now() - tSt) / 1000);
+    chip('chipIdade', 'Último dado: há ' + s + ' s', s < 30);
+  }, 1000);
+
+  function dirTxt(d) { const n = ['N','NE','L','SE','S','SO','O','NO']; return n[Math.floor(((d % 360) + 382.5) / 45) % 8]; }
+
+  function desenhar() {
+    if (!st) return;
+    const eo = !!st.est;
+    const caixas = [['Vento atual', eo ? num(st.vento, 1) + ' km/h' : '-'], ['Rajada máx (dia)', num(st.vmax, 1) + ' km/h']];
+    if ('dir' in st) caixas.push(['Direção', eo ? dirTxt(Number(st.dir)) + ' (' + num(st.dir, 0) + '°)' : '-']);
+    if ('chuva' in st) caixas.push(['Chuva', eo ? (st.chuva ? 'SIM' : 'NÃO') : '-']);   // o anemometro RK120-03 nao mede chuva
+    g('grade').innerHTML = caixas.map(c => '<div class="box"><div class="lbl">' + esc(c[0]) + '</div><div class="val">' + esc(c[1]) + '</div></div>').join('');
+    const gps = st.gps ? 'BOM (' + num(st.sats, 0) + ' sat)' : 'SEM SINAL BOM (' + num(st.sats, 0) + ' sat) - usando último dado válido';
+    g('inf1').textContent = 'Hora (UTC-4): ' + (st.relOk ? String(st.h) : 'sem hora') + ' | GPS: ' + gps + ' | Anemômetro: ' + (eo ? 'ONLINE' : 'OFFLINE');
+    g('inf2').textContent = ('solEl' in st) ? 'Sol: elevação ' + num(st.solEl, 1) + '° | ângulo ideal da mesa ' + num(st.solAng, 1) + '°' : '';
+    const v = g('vendaval');
+    v.classList.toggle('esc', !st.alerta);
+    v.textContent = '⚠ DEFESA CONTRA VENDAVAL ATIVA (MESAS EM 90°)' + (st.falhaEst ? ' - motivo: anemômetro sem resposta' : '');
+    g('bVento').textContent = st.alerta ? 'LIBERAR DEFESA VENTO' : 'FORÇAR DEFESA 90°';
+    const linhas = (st.tr || []).map((t, i) => {
+      const id = i + 1, [ang, alvo, pwm, dr, pane, emerg, online] = t, bat = t.length > 7 ? Number(t[7]) : -1;
+      if (!online) return '<tr class="off"><td>#' + id + '</td><td colspan="4">Sem sinal / offline</td><td>-</td></tr>';
+      const mot = Number(pwm) > 0 ? (Number(dr) === 1 ? 'Oeste' : 'Leste') : 'Parado';
+      const b = bat < 0 ? '-' : (bat < BAT_BAIXA ? '<span class="batb">' + num(bat, 1) + ' V ⚠</span>' : num(bat, 1) + ' V');
+      let stt, ac = '-';
+      if (emerg) stt = 'EMERGÊNCIA';
+      else if (pane) { stt = 'PANE!'; if (manutOn) ac = '<button class="bRst" type="button" data-id="' + id + '">RESET</button>'; }
+      else stt = '<span class="ok">' + (st.alerta ? 'DEFESA 90°' : 'OK') + '</span>';
+      return '<tr class="' + ((pane || emerg) ? 'pane' : '') + '"><td>#' + id + '</td><td>' + num(ang, 1) + '° / ' + num(alvo, 0) + '°</td><td>' + mot + '</td><td>' + b + '</td><td>' + stt + '</td><td>' + ac + '</td></tr>';
+    });
+    g('tb').innerHTML = linhas.join('');
+  }
+
+  // ---- comandos (com confirmação)
+  function perguntar(txt, fn) { g('mTxt').textContent = txt; acao = fn; g('modal').classList.add('on'); g('mSim').focus(); }
+  g('mNao').addEventListener('click', () => { g('modal').classList.remove('on'); acao = null; });
+  g('mSim').addEventListener('click', () => { g('modal').classList.remove('on'); if (acao) acao(); acao = null; });
+  // c = conexão usada: a do painel (vento) ou a do operador (reset)
+  function enviar(c, topico, cmd) {
+    if (!c || !c.connected) { g('msg').textContent = 'Sem conexão com o servidor: comando não enviado.'; return; }
+    if (centralOn === false) g('msg').textContent = 'Atenção: a central está offline; o comando será perdido.';
+    else g('msg').textContent = 'Enviado: ' + cmd + ' (aguardando a central...)';
+    c.publish(topico, cmd, {qos: 1});
+  }
+  g('bVento').addEventListener('click', () => {
+    if (st && st.alerta) perguntar('Liberar a defesa contra vento?', () => enviar(cli, 'usina/cmd/vento', 'V0'));
+    else perguntar('Forçar TODAS as mesas para 90°?', () => enviar(cli, 'usina/cmd/vento', 'V1'));
+  });
+
+  // ---- MODO MANUTENÇÃO: 5 toques no título em até 3 s abre o acesso do operador
+  g('titulo').addEventListener('click', () => {
+    if (!cli) return;
+    const agora = Date.now(); toques = toques.filter(t => agora - t < 3000); toques.push(agora);
+    if (toques.length >= 5) { toques = []; if (!manutOn) { g('opMsg').textContent = ''; g('opPwd').value = ''; g('modalOp').classList.add('on'); g('opPwd').focus(); } }
+  });
+  g('opNao').addEventListener('click', () => g('modalOp').classList.remove('on'));
+  g('fOp').addEventListener('submit', ev => {
+    ev.preventDefault();
+    g('opMsg').textContent = 'Conectando...';
+    if (cliOp) cliOp.end(true);
+    cliOp = mqtt.connect('wss://' + conHost + ':' + conPorta + '/mqtt', {
+      username: g('opUsr').value.trim(), password: g('opPwd').value,
+      clientId: 'operador-' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 0, connectTimeout: 15000, clean: true
+    });
+    cliOp.on('connect', () => {
+      g('opPwd').value = ''; g('modalOp').classList.remove('on');
+      manutOn = true; g('manut').classList.remove('esc'); renovarManut(); desenhar();
+    });
+    cliOp.on('error', e => { g('opMsg').textContent = /auth|not authorized|bad user/i.test(e.message) ? 'Usuário ou senha do operador incorretos.' : 'Erro: ' + e.message; cliOp.end(true); cliOp = null; });
+    cliOp.on('close', () => { if (manutOn) sairManut(); });
+  });
+  function renovarManut() { clearTimeout(tManut); tManut = setTimeout(sairManut, 10 * 60 * 1000); }
+  function sairManut() {
+    clearTimeout(tManut); manutOn = false; g('manut').classList.add('esc');
+    if (cliOp) { const c = cliOp; cliOp = null; c.end(true); }
+    desenhar();
+  }
+  g('bSairManut').addEventListener('click', sairManut);
+  g('bResetTodos').addEventListener('click', () => perguntar('Resetar a pane de TODOS os rastreadores?', () => { renovarManut(); enviar(cliOp, 'usina/cmd/reset', 'R 0'); }));
+  g('tb').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-id]'); if (!b || !manutOn) return;
+    const id = b.dataset.id; perguntar('Resetar a pane do rastreador #' + id + '?', () => { renovarManut(); enviar(cliOp, 'usina/cmd/reset', 'R ' + id); });
+  });
+}
+</script>
+</body>
+</html>
