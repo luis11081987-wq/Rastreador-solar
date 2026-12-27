@@ -36,6 +36,24 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
 .esc{display:none}
 .manut{background:#3b0764;border:1px solid #7e22ce;border-radius:10px;padding:10px;margin:10px auto;max-width:720px}
 .manut b{color:#e9d5ff}
+.bCam{background:#0f766e}
+/* abas e inversores */
+.abas{display:flex;gap:6px;max-width:720px;margin:10px auto}
+.aba{flex:1;margin:0;background:#1e293b;border:1px solid #334155;color:#cbd5e1;font-size:15px}
+.aba.on{background:#0f172a;border-color:#38bdf8;color:#fff}
+.bola{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:7px}
+.bola.v{background:#22c55e}.bola.a{background:#fbbf24}.bola.r{background:#ef4444}
+.exemplo{background:#312e81;color:#e0e7ff;padding:10px;border-radius:8px;font-weight:bold;margin:8px auto;max-width:720px}
+.lista{text-align:left;font-size:14px;margin:0;padding:0;list-style:none}.lista li{padding:7px 0;border-bottom:1px solid #334155}.lista li:last-child{border:0}
+details.inv{background:#1e1e1e;border:1px solid #333;border-left:5px solid #22c55e;border-radius:8px;margin:8px auto;max-width:720px;text-align:left}
+details.inv.a{border-left-color:#fbbf24}details.inv.r{border-left-color:#ef4444}details.inv.x{border-left-color:#64748b}
+.inv summary{cursor:pointer;padding:11px 10px;display:grid;grid-template-columns:62px 1fr 74px 82px;gap:6px;align-items:center;font-size:14px;list-style:none}
+.inv summary::-webkit-details-marker{display:none}.inv summary b{font-size:15px}.inv .d{text-align:right;font-variant-numeric:tabular-nums}
+.inv .st{font-weight:bold;font-size:13px}.inv .v{color:#4caf50}.inv .a2{color:#fbbf24}.inv .r2{color:#ff7b7b}.inv .x2{color:#94a3b8}
+.strs{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;padding:4px 10px 12px}
+.str{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:5px;text-align:center;font-size:13px;font-weight:bold;font-variant-numeric:tabular-nums}
+.str small{display:block;font-weight:normal;font-size:11px;color:#94a3b8}
+.str.a{background:#78350f;border-color:#fbbf24}.str.r{background:#7f1d1d;border-color:#ef4444}.str.a small,.str.r small{color:#fff}
 @media(max-width:600px){table{font-size:12px}th,td{padding:7px 3px}}
 </style>
 </head>
@@ -56,6 +74,7 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
     <div class="lembrar"><input id="lembrar" type="checkbox"><span>Lembrar servidor e usuário neste aparelho</span></div>
     <button class="bCon" type="submit">CONECTAR</button>
   </form>
+  <button class="bSair" id="bExemplo" type="button">Ver exemplo dos inversores</button>
   <div id="msgLogin" class="info" style="color:#fbbf24;margin-top:8px"></div>
 </div>
 
@@ -64,8 +83,15 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
     <span id="chipCon" class="chip">Painel: -</span>
     <span id="chipCentral" class="chip">Central: -</span>
     <span id="chipIdade" class="chip">Último dado: -</span>
+    <button class="bSair bCam" id="bCam" type="button">Câmeras</button>
     <button class="bSair" id="bSair" type="button">Sair</button>
   </div>
+  <div id="faixaExemplo" class="exemplo esc">DADOS DE EXEMPLO - não são da usina</div>
+  <div class="abas" role="tablist">
+    <button class="aba on" id="abaMesas" type="button" role="tab" aria-selected="true"><span class="bola" id="bolaMesas"></span>Mesas</button>
+    <button class="aba" id="abaInv" type="button" role="tab" aria-selected="false"><span class="bola" id="bolaInv"></span>Inversores</button>
+  </div>
+  <div id="secMesas">
   <div id="semCentral" class="aviso esc">&#9888; CENTRAL SEM COMUNICAÇÃO COM A INTERNET. Os dados abaixo são os últimos recebidos.</div>
   <div id="vendaval" class="alerta esc"></div>
   <div class="meteo">
@@ -88,6 +114,14 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
     <tbody id="tb"></tbody>
   </table>
   <div class="card"><b>Últimos eventos da central</b><div id="log"></div></div>
+  </div>
+  <div id="secInv" class="esc">
+    <div id="invAviso" class="aviso esc"></div>
+    <div class="meteo"><div class="grid" id="invGrade"></div><div class="info" id="invInfo"></div></div>
+    <div class="card" id="invProb"></div>
+    <div id="invLista"></div>
+    <div class="info">Toque em um inversor para ver a corrente de cada string.</div>
+  </div>
 </div>
 
 <div class="modal" id="modalOp">
@@ -102,6 +136,25 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
       <button type="button" id="opNao" style="background:#475569">CANCELAR</button>
       <button type="submit" style="background:#7e22ce">ENTRAR</button>
     </form>
+  </div>
+</div>
+
+<div class="modal" id="modalVento">
+  <div class="card" style="max-width:640px;max-height:90vh;overflow:auto;background:#0f172a">
+    <b>Vento do dia</b><br>
+    <button type="button" class="aba on" id="vHoje" style="flex:none">Hoje</button><button type="button" class="aba" id="vOntem" style="flex:none">Ontem</button>
+    <div id="vGraf"></div>
+    <button type="button" id="vNao" style="background:#475569">FECHAR</button>
+  </div>
+</div>
+
+<div class="modal" id="modalCam">
+  <div class="card">
+    <b>Câmeras da usina</b>
+    <div class="info" style="font-size:14px;margin:10px 0">As câmeras abrem no aplicativo Intelbras iSIC Lite, no celular.</div>
+    <p><a id="camIos" href="https://apps.apple.com/br/app/id1323192678" target="_blank" rel="noopener" style="color:#38bdf8">iSIC Lite para iPhone</a></p>
+    <p><a id="camAnd" href="https://play.google.com/store/apps/details?id=com.intelbras.isiclite" target="_blank" rel="noopener" style="color:#38bdf8">iSIC Lite para Android</a></p>
+    <button type="button" id="camNao" style="background:#475569">FECHAR</button>
   </div>
 </div>
 
@@ -152,7 +205,8 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
     cli.on('connect', () => {
       g('telaLogin').classList.add('esc'); g('telaPainel').classList.remove('esc');
       cli.subscribe(['usina/status', 'usina/online', 'usina/log'], {qos: 1});
-      chip('chipCon', 'Painel: conectado', true);
+      cli.subscribe(['usina/inv/status', 'usina/inv/online', 'usina/vento/dia'], {qos: 1}, () => {});   // placa dos inversores (se ainda nao existir, nao atrapalha)
+      chip('chipCon', 'Painel: conectado', true); desenharInv();
     });
     cli.on('reconnect', () => chip('chipCon', 'Painel: reconectando...', false));
     cli.on('offline', () => chip('chipCon', 'Painel: sem internet', false));
@@ -167,6 +221,12 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
         try { st = JSON.parse(txt); tSt = Date.now(); desenhar(); } catch (e) {}
       } else if (t === 'usina/online') {
         centralOn = txt === '1'; desenharCentral();
+      } else if (t === 'usina/inv/status') {
+        try { inv = JSON.parse(txt); tInv = Date.now(); desenharInv(); } catch (e) {}
+      } else if (t === 'usina/vento/dia') {
+        try { hv = JSON.parse(txt); if (g('modalVento').classList.contains('on')) desenharVento(); } catch (e) {}
+      } else if (t === 'usina/inv/online') {
+        invOn = txt === '1'; desenharInv();
       } else if (t === 'usina/log') {
         logs.unshift(new Date().toLocaleTimeString('pt-BR') + '  ' + txt); logs = logs.slice(0, 15);
         g('log').textContent = logs.join('\n');
@@ -177,8 +237,11 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
 
   g('bSair').addEventListener('click', () => {
     sairManut();
-    if (cli) cli.end(true); cli = null; st = null; centralOn = null;
-    g('pwd').value = ''; g('msgLogin').textContent = '';
+    if (cli) cli.end(true); cli = null; st = null; centralOn = null; tSt = 0;
+    hv = null; g('modalVento').classList.remove('on');
+    inv = null; invOn = null; tInv = 0; exemplo = false; g('faixaExemplo').classList.add('esc'); mostrarAba(false);
+    ['chipCon', 'chipCentral', 'chipIdade'].forEach(i => g(i).classList.remove('esc'));
+    g('pwd').value = ''; g('msgLogin').textContent = ''; g('msg').textContent = '';
     g('telaPainel').classList.add('esc'); g('telaLogin').classList.remove('esc');
   });
 
@@ -187,10 +250,11 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
   function desenharCentral() {
     if (centralOn === null) return;
     chip('chipCentral', centralOn ? 'Central: online' : 'Central: OFFLINE', centralOn);
-    g('semCentral').classList.toggle('esc', centralOn);
+    g('semCentral').classList.toggle('esc', centralOn); bolaMesas();
   }
 
   setInterval(() => {
+    if (inv && !exemplo) desenharInv();
     if (!tSt) return;
     const s = Math.round((Date.now() - tSt) / 1000);
     chip('chipIdade', 'Último dado: há ' + s + ' s', s < 30);
@@ -204,7 +268,7 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
     const caixas = [['Vento atual', eo ? num(st.vento, 1) + ' km/h' : '-'], ['Rajada máx (dia)', num(st.vmax, 1) + ' km/h']];
     if ('dir' in st) caixas.push(['Direção', eo ? dirTxt(Number(st.dir)) + ' (' + num(st.dir, 0) + '°)' : '-']);
     if ('chuva' in st) caixas.push(['Chuva', eo ? (st.chuva ? 'SIM' : 'NÃO') : '-']);   // o anemometro RK120-03 nao mede chuva
-    g('grade').innerHTML = caixas.map(c => '<div class="box"><div class="lbl">' + esc(c[0]) + '</div><div class="val">' + esc(c[1]) + '</div></div>').join('');
+    g('grade').innerHTML = caixas.map((c, i) => '<div class="box"' + (i === 1 ? ' id="cxRajada" role="button" tabindex="0" style="cursor:pointer"' : '') + '><div class="lbl">' + esc(c[0]) + '</div><div class="val">' + esc(c[1]) + '</div>' + (i === 1 ? '<div class="info" style="color:#38bdf8;margin:2px 0 0">ver o dia</div>' : '') + '</div>').join('');
     const gps = st.gps ? 'BOM (' + num(st.sats, 0) + ' sat)' : 'SEM SINAL BOM (' + num(st.sats, 0) + ' sat) - usando último dado válido';
     g('inf1').textContent = 'Hora (UTC-4): ' + (st.relOk ? String(st.h) : 'sem hora') + ' | GPS: ' + gps + ' | Anemômetro: ' + (eo ? 'ONLINE' : 'OFFLINE');
     g('inf2').textContent = ('solEl' in st) ? 'Sol: elevação ' + num(st.solEl, 1) + '° | ângulo ideal da mesa ' + num(st.solAng, 1) + '°' : '';
@@ -224,7 +288,104 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
       return '<tr class="' + ((pane || emerg) ? 'pane' : '') + '"><td>#' + id + '</td><td>' + num(ang, 1) + '° / ' + num(alvo, 0) + '°</td><td>' + mot + '</td><td>' + b + '</td><td>' + stt + '</td><td>' + ac + '</td></tr>';
     });
     g('tb').innerHTML = linhas.join('');
+    bolaMesas();
   }
+  // vermelho: pane, emergencia ou central fora | amarelo: defesa ou bateria baixa (mesa sem sinal nao conta: ainda ha IDs sem mesa)
+  function bolaMesas() {
+    const on = st ? (st.tr || []).filter(t => t[6]) : [];
+    const r = centralOn === false || on.some(t => t[4] || t[5]);
+    const a = st && (st.alerta || on.some(t => Number(t[7]) >= 0 && Number(t[7]) < BAT_BAIXA));
+    g('bolaMesas').className = 'bola ' + (!st && centralOn === null ? '' : r ? 'r' : a ? 'a' : 'v');
+  }
+
+  // ---------------- ABA INVERSORES ----------------
+  // usina/inv/status: {"h":"13:20","log":1,"sd":1,"inv":[{"n":1,"on":1,"kw":98.5,"kwh":612,"falha":0,"i":[11.2,null,...]}]}
+  //   i = corrente de cada string (A), null = entrada sem string ligada | falha = codigo do inversor (0 = nenhuma)
+  const FRACA = 0.85, MORTA = 0.30, SOL_MIN_A = 2.0, INV_BAIXO = 0.90, KWH_MIN = 50;
+  let inv = null, tInv = 0, invOn = null, exemplo = false; const abertos = new Set();
+  const mediana = v => { const o = v.slice().sort((a, b) => a - b), m = o.length >> 1; return !o.length ? 0 : o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+
+  function analisar(d) {
+    const lista = (d.inv || []).map(x => {
+      const i = (x.i || []).map(v => v === null ? null : Number(v)), usadas = i.filter(v => v !== null), med = mediana(usadas);
+      const s = i.map(v => v === null ? 'x' : med < SOL_MIN_A ? '' : v < med * MORTA ? 'r' : v < med * FRACA ? 'a' : '');   // pouco sol: nao julga
+      return {n: x.n, on: !!x.on, kw: Number(x.kw) || 0, kwh: Number(x.kwh) || 0, falha: x.falha, i, s, med, nv: 'v', txt: 'OK'};
+    });
+    const ref = mediana(lista.filter(x => x.on).map(x => x.kwh)), prob = [];
+    lista.forEach(x => {
+      const p = (nv, t) => { prob.push({nv, n: x.n, t}); if (nv === 'r' || x.nv === 'v') { x.nv = nv; } };
+      if (!x.on) { p('r', 'sem comunicação'); x.txt = 'SEM SINAL'; return; }
+      if (x.falha) p('r', 'falha, código ' + x.falha);
+      x.s.forEach((s, k) => {
+        if (s === 'r') p('r', 'string ' + (k + 1) + ' quase parada: ' + num(x.i[k], 1) + ' A (normal ' + num(x.med, 1) + ' A)');
+        if (s === 'a') p('a', 'string ' + (k + 1) + ' fraca: ' + num(x.i[k], 1) + ' A (normal ' + num(x.med, 1) + ' A)');
+      });
+      x.rel = ref >= KWH_MIN ? x.kwh / ref : null;
+      if (x.rel !== null && x.rel < INV_BAIXO) p('a', 'produziu ' + Math.round((1 - x.rel) * 100) + '% menos que os outros hoje');
+      const q = x.s.filter(s => s === 'r' || s === 'a').length;
+      x.txt = x.falha ? 'FALHA ' + x.falha : q ? q + (q > 1 ? ' STRINGS RUINS' : ' STRING RUIM') : x.nv === 'a' ? 'PRODUZ MENOS' : 'OK';
+    });
+    prob.sort((a, b) => (a.nv === 'r' ? 0 : 1) - (b.nv === 'r' ? 0 : 1) || a.n - b.n);
+    return {lista, prob};
+  }
+
+  function desenharInv() {
+    const av = g('invAviso');
+    if (!inv) {
+      av.textContent = 'Aguardando a placa dos inversores. Os dados aparecem aqui quando ela for ligada.'; av.classList.remove('esc');
+      g('invGrade').innerHTML = ''; g('invInfo').textContent = 'Sem dados'; g('invProb').classList.add('esc'); g('invLista').innerHTML = ''; g('bolaInv').className = 'bola'; return;
+    }
+    const velho = !exemplo && Date.now() - tInv > 120000, {lista, prob} = analisar(inv);
+    const aviso = invOn === false || velho ? '⚠ PLACA DOS INVERSORES SEM COMUNICAÇÃO. Os dados abaixo são os últimos recebidos.'
+                : inv.log === 0 ? '⚠ O LOGGER NÃO RESPONDE. Os dados abaixo são os últimos recebidos.'
+                : inv.sd === 0 ? '⚠ Cartão de memória com defeito: o histórico não está sendo gravado.' : '';
+    av.textContent = aviso; av.classList.toggle('esc', !aviso);
+    const on = lista.filter(x => x.on), ruins = lista.reduce((t, x) => t + x.s.filter(s => s === 'r' || s === 'a').length, 0);
+    const kwh = lista.reduce((t, x) => t + x.kwh, 0);
+    g('invGrade').innerHTML = [['Potência agora', num(on.reduce((t, x) => t + x.kw, 0), 0) + ' kW'],
+      ['Energia hoje', kwh >= 1000 ? num(kwh / 1000, 2).replace('.', ',') + ' MWh' : num(kwh, 0) + ' kWh'],
+      ['Inversores com sinal', on.length + ' de ' + lista.length], ['Strings com problema', String(ruins)]]
+      .map(c => '<div class="box"><div class="lbl">' + esc(c[0]) + '</div><div class="val">' + esc(c[1]) + '</div></div>').join('');
+    g('invInfo').textContent = 'Atualizado às ' + (inv.h || '--:--');
+    g('invProb').classList.remove('esc');
+    g('invProb').innerHTML = prob.length ? '<b>Precisa de atenção (' + prob.length + ')</b><ul class="lista">' + prob.map(p =>
+      '<li><span class="bola ' + p.nv + '"></span><b>Inversor ' + esc(p.n) + ':</b> ' + esc(p.t) + '</li>').join('') + '</ul>' : '<b class="ok">Tudo normal nos inversores</b>';
+    const cor = {v: 'v', a: 'a2', r: 'r2'};
+    g('invLista').innerHTML = lista.map(x => {
+      const ab = abertos.has(x.n);
+      return '<details class="inv ' + x.nv + '" data-n="' + esc(x.n) + '"' + (ab ? ' open' : '') + '><summary><b>Inv ' + esc(x.n) + '</b><span class="st ' + cor[x.nv] + '">' + esc(x.txt) +
+        '</span><span class="d">' + (x.on ? num(x.kw, 1) + ' kW' : '-') + '</span><span class="d">' + num(x.kwh, 0) + ' kWh</span></summary>' +
+        (x.on ? '<div class="strs">' + x.i.map((v, k) => '<div class="str ' + (x.s[k] === 'x' ? '' : x.s[k]) + '"><small>String ' + (k + 1) + '</small>' + (v === null ? '<span class="x2">vazia</span>' : num(v, 1) + ' A') + '</div>').join('') + '</div>' : '<div class="info" style="padding:0 10px 10px">Sem leitura das strings.</div>') + '</details>';
+    }).join('');
+    g('bolaInv').className = 'bola ' + (invOn === false || velho || inv.log === 0 || prob.some(p => p.nv === 'r') ? 'r' : prob.length || inv.sd === 0 ? 'a' : 'v');
+  }
+  // guarda quais inversores estao abertos (a lista e redesenhada a cada atualizacao)
+  g('invLista').addEventListener('click', ev => {
+    const su = ev.target.closest('summary'); if (!su) return;
+    const d = su.parentElement, n = Number(d.dataset.n); if (d.open) abertos.delete(n); else abertos.add(n);
+  });
+
+  function mostrarAba(i) {
+    g('secInv').classList.toggle('esc', !i); g('secMesas').classList.toggle('esc', i);
+    g('abaInv').classList.toggle('on', i); g('abaMesas').classList.toggle('on', !i);
+    g('abaInv').setAttribute('aria-selected', i); g('abaMesas').setAttribute('aria-selected', !i);
+  }
+  g('abaMesas').addEventListener('click', () => mostrarAba(false));
+  g('abaInv').addEventListener('click', () => mostrarAba(true));
+
+  // Exemplo: valores inventados so para ver a tela. Nao conecta em nada e nao manda comando.
+  g('bExemplo').addEventListener('click', () => {
+    const l = []; exemplo = true;
+    for (let n = 1; n <= 10; n++) {
+      const i = []; for (let k = 0; k < 18; k++) i.push(k > 15 ? null : 10.4 + ((n * 7 + k * 5) % 9) / 10);
+      l.push({n, on: 1, falha: 0, kw: 92 + (n * 3) % 5, kwh: 548 + (n * 11) % 17, i});
+    }
+    l[2].i[6] = 0.2; l[2].kw = 87; l[2].kwh = 517; l[6].i[3] = 8.1; l[8].on = 0; l[8].kwh = 301;
+    inv = {h: '13:20', log: 1, sd: 1, inv: l}; invOn = true;
+    g('telaLogin').classList.add('esc'); g('telaPainel').classList.remove('esc'); g('faixaExemplo').classList.remove('esc');
+    ['chipCon', 'chipCentral', 'chipIdade'].forEach(i => g(i).classList.add('esc'));
+    desenharInv(); mostrarAba(true);
+  });
 
   // ---- comandos (com confirmação)
   function perguntar(txt, fn) { g('mTxt').textContent = txt; acao = fn; g('modal').classList.add('on'); g('mSim').focus(); }
@@ -241,6 +402,64 @@ input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:1
     if (st && st.alerta) perguntar('Liberar a defesa contra vento?', () => enviar(cli, 'usina/cmd/vento', 'V0'));
     else perguntar('Forçar TODAS as mesas para 90°?', () => enviar(cli, 'usina/cmd/vento', 'V1'));
   });
+
+  // ---- HISTÓRICO DO VENTO (toque na caixa da rajada)
+  let hv = null, vOntem = false;
+  // d = {lim, hoje:[144], ontem:[144], mh:[144], mo:[144]}  (km/h a cada 10 min; -1 = sem leitura)
+  function grafVento(el, d, ontem) {
+    const v = (ontem ? d.ontem : d.hoje) || [], me = (ontem ? d.mo : d.mh) || [], L = 340, A = 190, x0 = 30, x1 = 334, y0 = 12, y1 = 166;
+    const hm = i => ('0' + Math.floor(i / 6)).slice(-2) + ':' + (i % 6) + '0', lim = Number(d.lim) || 50;
+    let mx = -1, im = 0; v.forEach((q, i) => { if (q > mx) { mx = q; im = i; } });
+    if (mx < 0) { el.innerHTML = '<p>Sem leituras ' + (ontem ? 'de ontem' : 'de hoje') + '.</p>'; return; }
+    const top = Math.max(60, Math.ceil(mx / 20) * 20), X = i => x0 + i * (x1 - x0) / 143, Y = q => y1 - q * (y1 - y0) / top;
+    let s = '', li = '', ar = '', ini = -1;
+    for (let q = 0; q <= top; q += 20) s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(q) + '" y2="' + Y(q) + '" stroke="#334155"/><text x="' + (x0 - 5) + '" y="' + (Y(q) + 4) + '" text-anchor="end">' + q + '</text>';
+    for (let h = 0; h <= 24; h += 6) s += '<text x="' + X(Math.min(h * 6, 143)) + '" y="184" text-anchor="' + (h == 24 ? 'end' : 'middle') + '">' + h + 'h</text>';
+    for (let i = 0; i <= v.length; i++) {
+      const ok = i < v.length && v[i] >= 0;
+      if (ok) { li += (ini < 0 ? 'M' : 'L') + X(i).toFixed(1) + ' ' + Y(v[i]).toFixed(1); if (ini < 0) { ini = i; ar += 'M' + X(i).toFixed(1) + ' ' + y1; } ar += 'L' + X(i).toFixed(1) + ' ' + Y(v[i]).toFixed(1); }
+      else if (ini >= 0) { ar += 'L' + X(i - 1).toFixed(1) + ' ' + y1 + 'Z'; if (ini == i - 1) li += 'h1'; ini = -1; }
+    }
+    let tb = '';
+    for (let h = 0; h < 24; h++) { const m = Math.max.apply(null, v.slice(h * 6, h * 6 + 6).concat(-1)); if (m >= 0) tb += '<tr><td>' + h + 'h</td><td>' + m + ' km/h</td></tr>'; }
+    const resumo = 'Maior rajada: <b>' + mx + ' km/h</b>, por volta de ' + hm(im);
+    el.innerHTML = '<div class="gvR" style="min-height:22px;font-size:15px;margin:8px 0">' + resumo + '</div>' +
+      '<svg viewBox="0 0 ' + L + ' ' + A + '" style="width:100%;touch-action:pan-y;font:11px Arial;fill:#cbd5e1" role="img" aria-label="Rajadas de vento ao longo do dia">' + s +
+      '<path d="' + ar + '" fill="#38bdf8" fill-opacity=".15"/><path d="' + li + '" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(lim) + '" y2="' + Y(lim) + '" stroke="#f87171" stroke-dasharray="5 4"/><text x="' + (x0 + 4) + '" y="' + (Y(lim) - 4) + '">defesa: ' + lim + ' km/h</text>' +
+      '<circle cx="' + X(im) + '" cy="' + Y(mx) + '" r="4" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>' +
+      '<g class="gvC" visibility="hidden"><line y1="' + y0 + '" y2="' + y1 + '" stroke="#cbd5e1"/><circle r="4.5" fill="#fff"/></g></svg>' +
+      '<div style="font-size:12px;color:#94a3b8">Maior rajada (km/h) a cada 10 minutos. Deslize o dedo para ver os horários.</div>' +
+      '<details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;padding:6px">Ver por hora</summary><table style="width:100%"><tr><th>Hora</th><th>Maior rajada</th></tr>' + tb + '</table></details>';
+    const sv = el.querySelector('svg'), c = el.querySelector('.gvC'), r = el.querySelector('.gvR');
+    const mv = e => {
+      const b = sv.getBoundingClientRect(), i = Math.max(0, Math.min(143, Math.round(((e.clientX - b.left) * L / b.width - x0) * 143 / (x1 - x0))));
+      if (!(v[i] >= 0)) { r.textContent = hm(i) + ': sem leitura'; c.setAttribute('visibility', 'hidden'); return; }
+      c.setAttribute('visibility', 'visible'); c.children[0].setAttribute('x1', X(i)); c.children[0].setAttribute('x2', X(i)); c.children[1].setAttribute('cx', X(i)); c.children[1].setAttribute('cy', Y(v[i]));
+      r.innerHTML = '<b>' + hm(i) + '</b>: rajada <b>' + v[i] + ' km/h</b>' + (me[i] >= 0 ? ', média ' + me[i] + ' km/h' : '');
+    };
+    sv.addEventListener('pointermove', mv); sv.addEventListener('pointerdown', mv);
+    sv.addEventListener('pointerleave', () => { c.setAttribute('visibility', 'hidden'); r.innerHTML = resumo; });
+  }
+  function desenharVento() {
+    g('vHoje').classList.toggle('on', !vOntem); g('vOntem').classList.toggle('on', vOntem);
+    if (hv) grafVento(g('vGraf'), hv, vOntem); else g('vGraf').innerHTML = '<p>A central ainda não mandou o histórico. Ele precisa do código novo da central.</p>';
+  }
+  const abrirVento = () => { vOntem = false; g('modalVento').classList.add('on'); desenharVento(); };
+  g('grade').addEventListener('click', ev => { if (ev.target.closest('#cxRajada')) abrirVento(); });
+  g('grade').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest('#cxRajada')) abrirVento(); });
+  g('vHoje').addEventListener('click', () => { vOntem = false; desenharVento(); });
+  g('vOntem').addEventListener('click', () => { vOntem = true; desenharVento(); });
+  g('vNao').addEventListener('click', () => g('modalVento').classList.remove('on'));
+
+  // ---- CÂMERAS: no celular abre a página do iSIC Lite na loja (botão "Abrir"); no computador mostra os links
+  g('bCam').addEventListener('click', () => {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (ios) window.open(g('camIos').href, '_blank', 'noopener');
+    else if (/Android/.test(navigator.userAgent)) window.open(g('camAnd').href, '_blank', 'noopener');
+    else g('modalCam').classList.add('on');
+  });
+  g('camNao').addEventListener('click', () => g('modalCam').classList.remove('on'));
 
   // ---- MODO MANUTENÇÃO: 5 toques no título em até 3 s abre o acesso do operador
   g('titulo').addEventListener('click', () => {
